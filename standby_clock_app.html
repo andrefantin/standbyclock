@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stand-by Clock</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: white;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .container {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            padding: 2rem;
+        }
+
+        /* Weather info - top left */
+        .weather-info {
+            position: absolute;
+            top: 3rem;
+            left: 3rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 2.5rem;
+            font-weight: 300;
+        }
+
+        .weather-icon {
+            font-size: 2.5rem;
+        }
+
+        /* Location info - top right */
+        .location-info {
+            position: absolute;
+            top: 3rem;
+            right: 3rem;
+            font-size: 2.5rem;
+            font-weight: 300;
+            text-align: right;
+        }
+
+        /* Time display - center */
+        .time-container {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 24px;
+        }
+
+        .time-digit {
+            background: #1a1a1a;
+            border-radius: 12px;
+            width: 120px;
+            height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 7rem;
+            font-weight: 200;
+            color: white;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Date display - below time */
+        .date-display {
+            font-size: 2.5rem;
+            font-weight: 300;
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 2rem;
+        }
+
+        /* Calendar event - bottom right */
+        .calendar-container {
+            position: absolute;
+            bottom: 3rem;
+            right: 3rem;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 0.5rem;
+        }
+
+        .next-meeting-label {
+            font-size: 1.5rem;
+            font-weight: 300;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .meeting-card {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 25px;
+            padding: 1rem 2rem;
+            backdrop-filter: blur(10px);
+            font-size: 1.2rem;
+            color: #4A9EFF;
+            display: none;
+        }
+
+        .meeting-card.show {
+            display: block;
+        }
+
+        /* Google login button - top center */
+        .auth-container {
+            position: absolute;
+            top: 3rem;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .google-login {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 400;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .google-login:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .logout-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            margin-left: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Loading states */
+        .loading {
+            opacity: 0.6;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.6; }
+            50% { opacity: 1; }
+        }
+
+        /* Responsive design */
+        @media (max-width: 1200px) {
+            .time-digit {
+                width: 90px;
+                height: 120px;
+                font-size: 5rem;
+            }
+            
+            .weather-info, .location-info {
+                font-size: 2rem;
+            }
+            
+            .date-display {
+                font-size: 2rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .time-digit {
+                width: 70px;
+                height: 90px;
+                font-size: 3.5rem;
+            }
+            
+            .time-container {
+                gap: 8px;
+            }
+            
+            .weather-info, .location-info {
+                font-size: 1.5rem;
+                top: 2rem;
+            }
+            
+            .weather-info {
+                left: 2rem;
+            }
+            
+            .location-info {
+                right: 2rem;
+            }
+            
+            .date-display {
+                font-size: 1.5rem;
+            }
+            
+            .calendar-container {
+                bottom: 2rem;
+                right: 2rem;
+            }
+            
+            .next-meeting-label {
+                font-size: 1.2rem;
+            }
+            
+            .meeting-card {
+                font-size: 1rem;
+                padding: 0.75rem 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Weather info - top left -->
+        <div class="weather-info">
+            <span class="weather-icon" id="weatherIcon">☁️</span>
+            <span id="temperature" class="loading">14°C</span>
+        </div>
+
+        <!-- Location info - top right -->
+        <div class="location-info">
+            <span id="locationName" class="loading">Dublin, Ireland</span>
+        </div>
+
+        <!-- Auth section - top center -->
+        <div class="auth-container">
+            <button class="google-login" id="loginBtn">Sign in with Google</button>
+            <div class="user-info hidden" id="userInfo">
+                <img id="userAvatar" class="user-avatar" alt="User Avatar">
+                <span id="userName"></span>
+                <button class="logout-btn" id="logoutBtn">Sign out</button>
+            </div>
+        </div>
+
+        <!-- Time display - center -->
+        <div class="time-container">
+            <div class="time-digit" id="hour1">1</div>
+            <div class="time-digit" id="hour2">7</div>
+            <div class="time-digit" id="minute1">2</div>
+            <div class="time-digit" id="minute2">1</div>
+        </div>
+
+        <!-- Date display - below time -->
+        <div class="date-display" id="dateDisplay">
+            Monday, September 15, 2025
+        </div>
+
+        <!-- Calendar section - bottom right -->
+        <div class="calendar-container">
+            <div class="next-meeting-label">Next meeting</div>
+            <div class="meeting-card" id="meetingCard">
+                <span id="meetingTime">2 - 2:45pm</span> - <span id="meetingTitle">AP Design Gover...</span>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="https://apis.google.com/js/api.js" async defer></script>
+    <script>
+        let currentUser = null;
+
+        // Time update function
+        function updateTime() {
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            
+            document.getElementById('hour1').textContent = hours[0];
+            document.getElementById('hour2').textContent = hours[1];
+            document.getElementById('minute1').textContent = minutes[0];
+            document.getElementById('minute2').textContent = minutes[1];
+            
+            // Update date
+            const dateString = now.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            document.getElementById('dateDisplay').textContent = dateString;
+        }
+
+        // Weather functions
+        function getWeatherIcon(weatherCode) {
+            const iconMap = {
+                0: '☀️',     // Clear sky
+                1: '🌤️',     // Mainly clear
+                2: '⛅',     // Partly cloudy
+                3: '☁️',     // Overcast
+                45: '🌫️',    // Fog
+                48: '🌫️',    // Depositing rime fog
+                51: '🌦️',    // Light drizzle
+                53: '🌦️',    // Moderate drizzle
+                55: '🌧️',    // Dense drizzle
+                61: '🌦️',    // Slight rain
+                63: '🌧️',    // Moderate rain
+                65: '🌧️',    // Heavy rain
+                71: '🌨️',    // Slight snow
+                73: '❄️',    // Moderate snow
+                75: '❄️',    // Heavy snow
+                95: '⛈️'     // Thunderstorm
+            };
+            return iconMap[weatherCode] || '☁️';
+        }
+
+        async function getLocationAndWeather() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    async position => {
+                        const { latitude, longitude } = position.coords;
+                        await Promise.all([
+                            getLocationName(latitude, longitude),
+                            getWeather(latitude, longitude)
+                        ]);
+                    },
+                    error => {
+                        console.error('Error getting location:', error);
+                        // Fallback to Dublin coordinates
+                        getLocationName(53.3498, -6.2603);
+                        getWeather(53.3498, -6.2603);
+                    }
+                );
+            } else {
+                // Fallback to Dublin
+                getLocationName(53.3498, -6.2603);
+                getWeather(53.3498, -6.2603);
+            }
+        }
+
+        async function getLocationName(lat, lon) {
+            try {
+                const response = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`);
+                const data = await response.json();
+                const locationName = `${data.city || data.locality || 'Unknown'}, ${data.countryName || 'Unknown'}`;
+                document.getElementById('locationName').textContent = locationName;
+                document.getElementById('locationName').classList.remove('loading');
+            } catch (error) {
+                console.error('Error getting location name:', error);
+                document.getElementById('locationName').textContent = 'Dublin, Ireland';
+                document.getElementById('locationName').classList.remove('loading');
+            }
+        }
+
+        async function getWeather(lat, lon) {
+            try {
+                const response = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code&timezone=auto`);
+                const data = await response.json();
+                
+                const temp = Math.round(data.current.temperature_2m);
+                const weatherCode = data.current.weather_code;
+                
+                document.getElementById('temperature').textContent = `${temp}°C`;
+                document.getElementById('weatherIcon').textContent = getWeatherIcon(weatherCode);
+                document.getElementById('temperature').classList.remove('loading');
+            } catch (error) {
+                console.error('Error getting weather:', error);
+                document.getElementById('temperature').textContent = '14°C';
+                document.getElementById('weatherIcon').textContent = '☁️';
+                document.getElementById('temperature').classList.remove('loading');
+            }
+        }
+
+        // Google Auth functions
+        function initializeGoogleAuth() {
+            // Check if Google API is loaded
+            if (typeof google !== 'undefined' && google.accounts) {
+                google.accounts.id.initialize({
+                    client_id: '1026447732458-8bp8p2mqfcb52bkqh0e6k59tgp4k4kjp.apps.googleusercontent.com',
+                    callback: handleCredentialResponse,
+                    auto_select: false,
+                    cancel_on_tap_outside: false
+                });
+
+                // Enable one-tap sign-up
+                google.accounts.id.prompt();
+            }
+
+            document.getElementById('loginBtn').addEventListener('click', () => {
+                if (typeof google !== 'undefined' && google.accounts) {
+                    google.accounts.id.prompt();
+                } else {
+                    console.log('Google Sign-In not available, using demo mode');
+                    simulateGoogleLogin();
+                }
+            });
+            
+            document.getElementById('logoutBtn').addEventListener('click', logout);
+        }
+
+        function handleCredentialResponse(response) {
+            try {
+                // Decode the JWT token
+                const payload = JSON.parse(atob(response.credential.split('.')[1]));
+                
+                const user = {
+                    name: payload.name,
+                    email: payload.email,
+                    picture: payload.picture
+                };
+                
+                showUserInfo(user);
+                loadGoogleCalendarEvents();
+            } catch (error) {
+                console.error('Error handling credential response:', error);
+                // Fallback to demo mode
+                simulateGoogleLogin();
+            }
+        }
+
+        async function loadGoogleCalendarEvents() {
+            if (!currentUser) return;
+
+            try {
+                // Initialize Google Calendar API
+                await gapi.load('client', async () => {
+                    await gapi.client.init({
+                        apiKey: 'YOUR_API_KEY', // You'll need to replace this
+                        discoveryDocs: ['https://www.googleapis.com/discovery/v1/apis/calendar/v3/rest']
+                    });
+
+                    // Get calendar events
+                    const response = await gapi.client.calendar.events.list({
+                        calendarId: 'primary',
+                        timeMin: new Date().toISOString(),
+                        maxResults: 1,
+                        singleEvents: true,
+                        orderBy: 'startTime'
+                    });
+
+                    const events = response.result.items;
+                    if (events && events.length > 0) {
+                        displayNextEvent(events[0]);
+                    } else {
+                        displayNoEvents();
+                    }
+                });
+            } catch (error) {
+                console.error('Error loading calendar events:', error);
+                // Fallback to mock event
+                loadNextCalendarEvent();
+            }
+        }
+
+        function displayNextEvent(event) {
+            const startTime = new Date(event.start.dateTime || event.start.date);
+            const endTime = new Date(event.end.dateTime || event.end.date);
+            
+            const timeString = `${startTime.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit', hour12: true})} - ${endTime.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit', hour12: true})}`;
+            
+            let title = event.summary || 'Untitled Event';
+            if (title.length > 20) {
+                title = title.substring(0, 17) + '...';
+            }
+
+            document.getElementById('meetingTime').textContent = timeString;
+            document.getElementById('meetingTitle').textContent = title;
+            document.getElementById('meetingCard').classList.add('show');
+        }
+
+        function displayNoEvents() {
+            document.getElementById('meetingTime').textContent = 'No upcoming';
+            document.getElementById('meetingTitle').textContent = 'events today';
+            document.getElementById('meetingCard').classList.add('show');
+        }
+
+        function showUserInfo(user) {
+            currentUser = user;
+            document.getElementById('userName').textContent = user.name;
+            document.getElementById('userAvatar').src = user.picture;
+            document.getElementById('loginBtn').classList.add('hidden');
+            document.getElementById('userInfo').classList.remove('hidden');
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('loginBtn').classList.remove('hidden');
+            document.getElementById('userInfo').classList.add('hidden');
+            document.getElementById('meetingCard').classList.remove('show');
+        }
+
+        async function loadNextCalendarEvent() {
+            if (!currentUser) return;
+
+            // Show meeting card with mock data
+            setTimeout(() => {
+                const mockEvent = {
+                    title: 'AP Design Gover...',
+                    startTime: '2 - 2:45pm'
+                };
+
+                document.getElementById('meetingTime').textContent = mockEvent.startTime;
+                document.getElementById('meetingTitle').textContent = mockEvent.title;
+                document.getElementById('meetingCard').classList.add('show');
+            }, 1000);
+        }
+
+        // Initialize everything
+        function init() {
+            updateTime();
+            setInterval(updateTime, 1000);
+            getLocationAndWeather();
+            
+            // Initialize Google Auth
+            setTimeout(() => {
+                initializeGoogleAuth();
+            }, 100);
+        }
+
+        // Start the app
+        init();
+    </script>
+</body>
+</html>
